@@ -1,0 +1,83 @@
+import cv2
+import random
+import numpy as np
+
+# Read grayscale image
+img = cv2.imread("image.jpg", 0)
+
+if img is None:
+    print("Image not found!")
+    exit()
+
+# Fitness function
+def fitness(t):
+    t = int(t)
+
+    bg = img[img <= t]
+    fg = img[img > t]
+
+    if len(bg) == 0 or len(fg) == 0:
+        return 0
+
+    w1 = len(bg) / img.size
+    w2 = len(fg) / img.size
+
+    m1 = np.mean(bg)
+    m2 = np.mean(fg)
+
+    return w1 * w2 * (m1 - m2) ** 2
+
+
+# Cuckoo Search parameters
+nests = 10
+iterations = 20
+pa = 0.25
+alpha = 5
+beta = 1.5
+
+# Initialize random nests
+solutions = [random.randint(0, 255) for _ in range(nests)]
+
+# Cuckoo Search
+for it in range(iterations):
+
+    for i in range(nests):
+
+        # Generate new solution using Levy flight
+        u = random.gauss(0, 1)
+        v = random.gauss(0, 1)
+
+        step = u / (abs(v) ** (1 / beta) + 0.0001)
+
+        new = solutions[i] + alpha * step
+        new = max(0, min(255, new))
+
+        # Replace random nest if better
+        j = random.randint(0, nests - 1)
+
+        if fitness(new) > fitness(solutions[j]):
+            solutions[j] = new
+
+    # Abandon some nests
+    for i in range(nests):
+        if random.random() < pa:
+            solutions[i] = random.randint(0, 255)
+
+# Find best threshold
+best = max(solutions, key=fitness)
+
+# Apply threshold
+_, result = cv2.threshold(
+    img, int(best), 255, cv2.THRESH_BINARY
+)
+
+print("Best Threshold:", int(best))
+
+# Save and display result
+cv2.imwrite("result.jpg", result)
+
+cv2.imshow("Original Image", img)
+cv2.imshow("Cuckoo Search Result", result)
+
+cv2.waitKey(0)
+cv2.destroyAllWindows()
