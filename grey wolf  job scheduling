@@ -1,0 +1,57 @@
+import random
+
+# Job processing times
+jobs = [4, 2, 7, 3, 5]
+
+# GWO parameters
+wolves = 10
+iterations = 30
+
+# Fitness function
+def fitness(order):
+    time = 0
+    total = 0
+
+    for job in order:
+        time += jobs[job]
+        total += time
+
+    return total
+
+# Initialize wolves
+population = []
+
+for i in range(wolves):
+    order = list(range(len(jobs)))
+    random.shuffle(order)
+    population.append(order)
+
+# Grey Wolf Optimization
+for it in range(iterations):
+
+    population.sort(key=fitness)
+
+    alpha = population[0]
+    beta = population[1]
+    delta = population[2]
+
+    new_population = [alpha[:], beta[:], delta[:]]
+
+    while len(new_population) < wolves:
+
+        # Generate new wolf
+        child = alpha[:]
+
+        if random.random() < 0.5:
+            a, b = random.sample(range(len(jobs)), 2)
+            child[a], child[b] = child[b], child[a]
+
+        new_population.append(child)
+
+    population = new_population
+
+# Best schedule
+best = min(population, key=fitness)
+
+print("Best Job Order:", [x + 1 for x in best])
+print("Minimum Completion Time:", fitness(best))
