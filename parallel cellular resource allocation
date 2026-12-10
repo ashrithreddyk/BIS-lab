@@ -1,0 +1,66 @@
+import random
+import math
+
+# Project values and resources
+values = [8, 6, 5]
+budget = 10
+
+# PCA parameters
+size = 3
+iterations = 30
+
+# Fitness function
+def fitness(x):
+    return sum(values[i] * math.sqrt(x[i]) for i in range(3))
+
+# Initialize cells
+population = []
+
+for i in range(size * size):
+    a = random.randint(0, budget)
+    b = random.randint(0, budget - a)
+    c = budget - a - b
+    population.append([a, b, c])
+
+# Parallel Cellular Algorithm
+for it in range(iterations):
+
+    old = [x[:] for x in population]
+    new = []
+
+    for i in range(size * size):
+
+        # Find neighbours
+        r, c = divmod(i, size)
+        neighbours = []
+
+        for rr in range(max(0, r-1), min(size, r+2)):
+            for cc in range(max(0, c-1), min(size, c+2)):
+                j = rr * size + cc
+                if j != i:
+                    neighbours.append(old[j])
+
+        # Find best neighbour
+        candidates = [old[i]] + neighbours
+        leader = max(candidates, key=fitness)[:]
+
+        # Generate new allocation
+        child = leader[:]
+        src = random.randrange(3)
+        dst = random.randrange(3)
+
+        if src != dst and child[src] > 0:
+            child[src] -= 1
+            child[dst] += 1
+
+        # Keep best solution
+        best = max([old[i], leader, child], key=fitness)
+        new.append(best[:])
+
+    population = new
+
+# Find best allocation
+best = max(population, key=fitness)
+
+print("Best Resource Allocation:", best)
+print("Maximum Benefit:", round(fitness(best), 2))
